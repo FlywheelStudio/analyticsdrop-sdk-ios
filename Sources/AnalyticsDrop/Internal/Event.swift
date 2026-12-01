@@ -20,6 +20,9 @@ struct WireEvent: Encodable {
     let screen: WireScreen?
     let event: WireTrack?
     let context: WireContext
+    /// Custom user traits (`setUserProperties`). Omitted when none are set. Reserved device-context
+    /// keys win over these at ingest.
+    var userProperties: [String: AnalyticsDropValue]? = nil
 }
 
 struct WireScreen: Encodable {
@@ -52,7 +55,7 @@ enum WireEventType: String {
 }
 
 enum SDKInfo {
-    static let version = "analyticsdrop-ios/0.3.0"
+    static let version = "analyticsdrop-ios/0.4.0"
 }
 
 /// One-time device/app context snapshot.

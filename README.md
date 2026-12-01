@@ -14,6 +14,7 @@ WindowGroup { ContentView().analyticsDropTracked() }
 // Optional:
 AnalyticsDrop.identify("cust_123")
 AnalyticsDrop.track("purchase", properties: ["value": 9.99])
+AnalyticsDrop.setUserProperties(["plan": "pro"])  // custom traits on every later event
 SomeView().analyticsDropScreen("Checkout")   // exact name escape hatch
 AnalyticsDrop.setEnabled(false)              // runtime opt-out (consent toggle / kill switch)
 AnalyticsDrop.reset()                        // on logout, and after account deletion succeeds
@@ -67,11 +68,27 @@ a fresh session. The choice persists across launches, and `AnalyticsDrop.isEnabl
 Not calling `start()` is still the strongest off-switch — no swizzle, no session, no queue. Prefer
 it when the decision can be made at launch (e.g. gating Debug/TestFlight builds out of prod data).
 
+## User properties
+
+`AnalyticsDrop.setUserProperties(["plan": "pro"])` attaches custom user traits. Every later event
+carries them as `userProperties`, and the backend adds them to the user's metadata, so funnels and
+event queries can filter and group by them.
+
+- Each call shallow-merges; the last write wins for each key. Values are scalars.
+- Limits match the backend: at most 50 keys (a new key over the cap is dropped), keys cut at 64
+  characters, string values cut at 1024, empty keys dropped.
+- **The traits persist across launches.** This differs from the JavaScript SDKs, which keep them in
+  memory only. `reset()` clears them.
+- Device-context keys (`appVersion`, `build`, `os`, `osVersion`, `device`, `deviceModel`,
+  `deviceType`, `manufacturer`, `language`, `locale`, `timezone`, `screen`, `sdk`) are reserved.
+  They lose to the device value at ingest.
+- Safe before `start()`. Ignored while collection is disabled.
+
 ## Logout & account deletion
 
 Call `AnalyticsDrop.reset()` when the user logs out, and after an account deletion succeeds. It ends
 the session under the old identity, clears the `identify` user ID, and rotates the anonymous device
-ID. Skip it and the next account on the same device inherits the old anonymous ID: the backend then
+ID. It also clears the user properties. Skip it and the next account on the same device inherits the old anonymous ID: the backend then
 stitches both people into one user. Events already queued keep their original identity and still
 upload. `reset()` is safe before `start()` and while opted out — it rotates the stored ID and sends
 nothing.
@@ -82,7 +99,7 @@ backend operation keyed on the `identify` user ID.
 ## Status (POC)
 
 Requires iOS 15+, swift-tools 5.9. Transport, session/seq, identity, durable queue with retry,
-runtime opt-out, UIKit + SwiftUI capture, and redacted wireframe thumbnails are implemented.
+runtime opt-out, user properties, UIKit + SwiftUI capture, and redacted wireframe thumbnails are implemented.
 Deferred to the next milestone: richer `NavigationStack` observation (Mechanism A) and the full
 XCUITest capture-rate harness.
 

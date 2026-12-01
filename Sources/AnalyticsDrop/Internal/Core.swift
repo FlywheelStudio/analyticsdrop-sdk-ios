@@ -11,18 +11,22 @@ final class Core {
     private let optOut: OptOutStore
     private let identityService: String
     private let queueDirectory: URL?
+    private let userPropertiesStore: UserPropertiesStore
 
     private convenience init() {
         self.init(optOut: .shared, identityService: IdentityManager.defaultService, queueDirectory: nil)
     }
 
-    /// Test seam: isolated opt-out defaults, Keychain service and queue directory, so a test never
-    /// touches the host's real identity or backlog.
-    init(optOut: OptOutStore, identityService: String, queueDirectory: URL?) {
+    /// Test seam: isolated opt-out defaults, Keychain service, queue directory and user-property
+    /// defaults, so a test never touches the host's real identity, backlog or traits.
+    init(optOut: OptOutStore, identityService: String, queueDirectory: URL?,
+         userPropertiesStore: UserPropertiesStore = .shared) {
         self.optOut = optOut
         self.identityService = identityService
         self.queueDirectory = queueDirectory
+        self.userPropertiesStore = userPropertiesStore
         self.enabled = optOut.isEnabled
+        self.userProperties = userPropertiesStore.load()
     }
 
     private let queueSerial = DispatchQueue(label: "dev.analyticsdrop.core")
@@ -35,6 +39,8 @@ final class Core {
     /// Fingerprint of the newest emitted screen_view. Guards the async thumbnail attach: a
     /// wireframe rendered after the user navigated on must never attach to the older screen.
     private var lastEmittedScreenKey: String?
+    /// Custom user traits (`setUserProperties`). Persisted; sent as `userProperties` on each event.
+    private var userProperties: UserPropertyBag
 
     private var sessionId: String?
     private var seq = 0
@@ -233,6 +239,10 @@ final class Core {
     /// or opted out) it still rotates the persisted id, and emits nothing.
     func reset() {
         queueSerial.async {
+            // The traits belong to the user being forgotten. Clear them on both paths, including
+            // the early return below (before start(), or opted out).
+            self.userProperties = UserPropertyBag()
+            self.userPropertiesStore.clear()
             guard let identity = self.identity else {
                 IdentityManager.rotatePersistedId(service: self.identityService)
                 self.log("reset — persisted anonymous id rotated (not collecting)")
@@ -248,6 +258,18 @@ final class Core {
             // background, handleAppActive opens it on return.
             if hadSession && self.lastBackground == nil { self.beginSession() }
             self.log("reset (anon \(identity.anonymousId.prefix(8)))")
+        }
+    }
+
+    /// Shallow-merge custom user traits. Allowed before `start()`; ignored while opted out.
+    func setUserProperties(_ properties: [String: AnalyticsDropValue]) {
+        queueSerial.async {
+            guard self.enabled, !properties.isEmpty else { return }
+            let dropped = self.userProperties.merge(properties)
+            self.userPropertiesStore.save(self.userProperties)
+            if !dropped.isEmpty {
+                self.log("dropped \(dropped.count) user propert(ies): empty key or over the \(UserPropertyLimits.maxKeys)-key cap")
+            }
         }
     }
 
@@ -331,7 +353,8 @@ final class Core {
             ts: ISO8601.string(from: Date()),
             screen: screen,
             event: track,
-            context: DeviceContext.shared
+            context: DeviceContext.shared,
+            userProperties: userProperties.isEmpty ? nil : userProperties.dictionary
         )
         queue.append(event)
         log("\(type.rawValue) seq=\(seq) \(screen?.fingerprint ?? track?.name ?? "")")

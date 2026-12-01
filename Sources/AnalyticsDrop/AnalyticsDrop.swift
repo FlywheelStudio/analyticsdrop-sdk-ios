@@ -62,6 +62,21 @@ public enum AnalyticsDrop {
         Core.shared.reset()
     }
 
+    /// Attach custom user traits, such as `["plan": "pro"]`. They ride on every later event as
+    /// `userProperties`, and the backend folds them into the user's metadata, so funnels and
+    /// event queries can filter and group by them.
+    ///
+    /// Each call shallow-merges into the stored traits; the last write wins for each key. The
+    /// traits persist across launches. `reset()` clears them. Values must be scalars. Limits match
+    /// the backend: at most 50 keys, keys cut at 64 characters, string values cut at 1024, empty
+    /// keys dropped. Device-context keys (`appVersion`, `os`, `device`, `locale`, …) are reserved
+    /// and lose to the device value at ingest, so use product names like `plan` or `cohort`.
+    ///
+    /// Safe to call before `start()`. Ignored while collection is disabled.
+    public static func setUserProperties(_ properties: [String: AnalyticsDropValue]) {
+        Core.shared.setUserProperties(properties)
+    }
+
     /// Manual conversion event. Deliberately minimal.
     public static func track(_ event: String, properties: [String: AnalyticsDropValue]? = nil) {
         Core.shared.track(event, properties: properties)

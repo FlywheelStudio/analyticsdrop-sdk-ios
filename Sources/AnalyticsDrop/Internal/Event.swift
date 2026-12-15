@@ -44,6 +44,10 @@ struct WireContext: Encodable {
     let os: String
     let device: String
     let sdk: String
+    /// The device flag from `setInternal`. Omitted until the app sets it (backend D60).
+    var `internal`: Bool? = nil
+    /// Build environment: production | testflight | debug (backend D60).
+    var environment: String? = nil
 }
 
 enum WireEventType: String {
@@ -55,7 +59,7 @@ enum WireEventType: String {
 }
 
 enum SDKInfo {
-    static let version = "analyticsdrop-ios/0.4.0"
+    static let version = "analyticsdrop-ios/0.5.0"
 }
 
 /// One-time device/app context snapshot.

@@ -1,6 +1,6 @@
 # STATE — AnalyticsDrop iOS SDK
 
-_Last updated: 2026-12-01_
+_Last updated: 2026-12-14_
 
 ## In Progress
 
@@ -15,6 +15,7 @@ _Nothing._
 | Delivery reliability & consent (issues #1–#4) | 0.2.0 — 2026-08-04 | [features/delivery-and-consent.md](features/delivery-and-consent.md) |
 | `reset()` for logout / account deletion | 2026-10-05 (unreleased, `feature/sdk-reset`) | [features/identity-reset.md](features/identity-reset.md) |
 | `setUserProperties` (issue #9) | 0.4.0 — 2026-12-01 (`feature/user-properties`) | [features/user-properties.md](features/user-properties.md) |
+| `setInternal` and build environment (issue #11) | 0.5.0 — 2026-12-14 (`feature/set-internal`, unreleased) | [features/internal-devices.md](features/internal-devices.md) |
 
 0.2.0 is source-breaking: `AnalyticsDrop.start` now requires `endpoint`
 ([decision 001](decisions/001-endpoint-is-required.md)).

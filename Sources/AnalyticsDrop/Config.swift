@@ -17,6 +17,8 @@ struct AnalyticsDropConfig {
     var captureThumbnails = true
     /// Ignore a repeated identical fingerprint seen within this window (container re-layout).
     var debounceInterval: TimeInterval = 0.3
+    /// Build environment to report. `nil`: detect it (backend D60).
+    var environment: AnalyticsDropEnvironment? = nil
 
     // No `defaultEndpoint`: `endpoint` is a required argument of `AnalyticsDrop.start`. The old
     // placeholder default (`https://ingest.analyticsdrop.dev`, which does not resolve) turned an

@@ -8,9 +8,20 @@
 	<false/>
 	<key>NSPrivacyTrackingDomains</key>
 	<array/>
-	<!-- No "required reason" APIs are used (Keychain is not on Apple's list). -->
+	<!-- UserDefaults (required-reason API): the opt-out choice, the user-property bag and the
+	     internal-device flag, read and written only by this app (CA92.1). Keychain is not on
+	     Apple's list. -->
 	<key>NSPrivacyAccessedAPITypes</key>
-	<array/>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSPrivacyCollectedDataTypes</key>
 	<array>
 		<dict>

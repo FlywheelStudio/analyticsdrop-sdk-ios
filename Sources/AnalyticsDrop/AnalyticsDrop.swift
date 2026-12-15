@@ -17,11 +17,27 @@ public enum AnalyticsDrop {
     ///     `http://localhost:3100` in dev. Required: there is no hosted default yet, and a
     ///     placeholder default meant an omitted argument silently sent every batch nowhere (#2).
     ///   - debug: When true, logs SDK activity to the console.
-    public static func start(apiKey: String, endpoint: URL, debug: Bool = false) {
+    ///   - environment: The build environment to report. `nil` (the default) detects it.
+    public static func start(
+        apiKey: String,
+        endpoint: URL,
+        debug: Bool = false,
+        environment: AnalyticsDropEnvironment? = nil
+    ) {
         Core.startCalled = true
-        Core.shared.start(
-            config: AnalyticsDropConfig(apiKey: apiKey, endpoint: endpoint, debug: debug)
-        )
+        var config = AnalyticsDropConfig(apiKey: apiKey, endpoint: endpoint, debug: debug)
+        config.environment = environment
+        Core.shared.start(config: config)
+    }
+
+    /// Mark this device as a team or test device (`true`), or count it again (`false`).
+    ///
+    /// Its events are still sent; AnalyticsDrop leaves the device out of every report. The flag
+    /// belongs to the device, not the user: it persists across launches and `reset()` does not
+    /// clear it. Debug builds, the simulator and XCTest runs are left out automatically (see
+    /// `AnalyticsDropEnvironment`). Safe to call before `start()`.
+    public static func setInternal(_ isInternal: Bool) {
+        Core.shared.setInternal(isInternal)
     }
 
     /// Turn collection on or off at runtime — for a "share usage data" settings toggle, a consent
@@ -126,4 +142,15 @@ extension AnalyticsDropValue: ExpressibleByFloatLiteral {
 }
 extension AnalyticsDropValue: ExpressibleByBooleanLiteral {
     public init(booleanLiteral value: Bool) { self = .bool(value) }
+}
+
+/// Where this build runs. Sent with every event; AnalyticsDrop leaves `debug` devices out of the
+/// numbers. `start()` detects it unless you pass one.
+public enum AnalyticsDropEnvironment: String, Sendable {
+    /// An App Store install.
+    case production
+    /// A TestFlight build (a sandbox App Store receipt).
+    case testflight
+    /// A DEBUG build, the simulator, or an XCTest run.
+    case debug
 }

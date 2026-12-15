@@ -84,6 +84,22 @@ event queries can filter and group by them.
   They lose to the device value at ingest.
 - Safe before `start()`. Ignored while collection is disabled.
 
+## Keep your own devices out of the numbers
+
+DEBUG builds, the simulator and XCTest runs are left out automatically: the SDK sends
+`environment: "debug"` with every event, and AnalyticsDrop leaves those devices out of every
+report. Their events are still sent and kept. TestFlight builds report `testflight`.
+
+Mark a team phone by hand:
+
+```swift
+AnalyticsDrop.setInternal(true)   // this device is a team or test device
+AnalyticsDrop.setInternal(false)  // count it again
+```
+
+The flag belongs to the device. It survives a relaunch and `reset()`. To override detection, pass
+`environment:` to `start`.
+
 ## Logout & account deletion
 
 Call `AnalyticsDrop.reset()` when the user logs out, and after an account deletion succeeds. It ends

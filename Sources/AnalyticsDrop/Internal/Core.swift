@@ -20,14 +20,23 @@ final class Core {
     /// Test seam: isolated opt-out defaults, Keychain service, queue directory and user-property
     /// defaults, so a test never touches the host's real identity, backlog or traits.
     init(optOut: OptOutStore, identityService: String, queueDirectory: URL?,
-         userPropertiesStore: UserPropertiesStore = .shared) {
+         userPropertiesStore: UserPropertiesStore = .shared,
+         internalFlagStore: InternalFlagStore = .shared) {
         self.optOut = optOut
         self.identityService = identityService
         self.queueDirectory = queueDirectory
         self.userPropertiesStore = userPropertiesStore
+        self.internalFlagStore = internalFlagStore
         self.enabled = optOut.isEnabled
         self.userProperties = userPropertiesStore.load()
+        self.internalFlag = internalFlagStore.value
     }
+
+    private let internalFlagStore: InternalFlagStore
+    /// The device flag (backend D60). Persisted; `reset()` never clears it.
+    private var internalFlag: Bool?
+    /// Build environment, fixed at `start()`.
+    private var environment: AnalyticsDropEnvironment = .production
 
     private let queueSerial = DispatchQueue(label: "dev.analyticsdrop.core")
 
@@ -72,6 +81,7 @@ final class Core {
         queueSerial.async {
             guard self.config == nil else { return }
             self.config = config
+            self.environment = config.environment ?? AnalyticsDropEnvironment.detect()
             guard self.enabled else {
                 // Opted out on a previous run: no swizzle, no session, no queue, nothing on disk.
                 // `setEnabled(true)` activates from here without a relaunch.
@@ -261,6 +271,15 @@ final class Core {
         }
     }
 
+    /// Mark or unmark this device as a team or test device. Allowed before `start()` and while
+    /// opted out: it is a property of the device, not collected data.
+    func setInternal(_ isInternal: Bool) {
+        queueSerial.async {
+            self.internalFlag = isInternal
+            self.internalFlagStore.value = isInternal
+        }
+    }
+
     /// Shallow-merge custom user traits. Allowed before `start()`; ignored while opted out.
     func setUserProperties(_ properties: [String: AnalyticsDropValue]) {
         queueSerial.async {
@@ -353,7 +372,12 @@ final class Core {
             ts: ISO8601.string(from: Date()),
             screen: screen,
             event: track,
-            context: DeviceContext.shared,
+            context: {
+                var c = DeviceContext.shared
+                c.`internal` = internalFlag
+                c.environment = environment.rawValue
+                return c
+            }(),
             userProperties: userProperties.isEmpty ? nil : userProperties.dictionary
         )
         queue.append(event)

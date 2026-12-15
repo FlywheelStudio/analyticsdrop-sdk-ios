@@ -32,5 +32,8 @@ _Nothing._
 - **Same placeholder-endpoint footgun in the sibling SDKs** (`SDK/core`, `SDK/flutter` in the
   `analyticsdrop` repo) — file there.
 - Redacted thumbnails; XCUITest capture-rate harness.
-- CI: run `swift test` **and** an iOS-destination `xcodebuild` build, since the macOS test build
-  compiles neither `UIKitCapture` nor `ScreenFingerprint`.
+- CI exists (`.github/workflows/ci.yml`, FlywheelStudio/analyticsdrop#76). Still open:
+  - protect `main` on the green check (a repo setting);
+  - give the simulator test run a host app, so the Keychain suites `CoreResetTests` and
+    `IdentityResetTests` can run there (CI skips them now; `swift test` runs them on macOS);
+  - fail a release tag when `SDKInfo.version` was not bumped.

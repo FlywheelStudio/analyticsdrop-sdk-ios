@@ -44,6 +44,16 @@ struct WireContext: Encodable {
     let os: String
     let device: String
     let sdk: String
+    // Optional keys the JS and Flutter SDKs already send (FlywheelStudio/analyticsdrop#75).
+    // Nil values are omitted from the JSON. `screen` is not sent: reading UIScreen needs the
+    // main thread, and this snapshot is built on the SDK's serial queue.
+    var osVersion: String? = nil
+    var deviceModel: String? = nil
+    var deviceType: String? = nil
+    var manufacturer: String? = nil
+    var language: String? = nil
+    var locale: String? = nil
+    var timezone: String? = nil
     /// The device flag from `setInternal`. Omitted until the app sets it (backend D60).
     var `internal`: Bool? = nil
     /// Build environment: production | testflight | debug (backend D60).
@@ -75,13 +85,49 @@ enum DeviceContext {
         #else
         let osVersion = ProcessInfo.processInfo.operatingSystemVersionString
         #endif
+        let machine = hardwareModel()
+        let preferred = Locale.preferredLanguages.first
         return WireContext(
             appVersion: appVersion,
             build: build,
             os: "iOS \(osVersion)",
-            device: hardwareModel(),
-            sdk: SDKInfo.version
+            device: machine,
+            sdk: SDKInfo.version,
+            osVersion: osVersion,
+            deviceModel: deviceModel(machine: machine,
+                                     simulatorModel: ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"]),
+            deviceType: deviceType(),
+            manufacturer: "Apple",
+            language: preferred.flatMap(language(from:)),
+            locale: preferred,
+            timezone: TimeZone.current.identifier
         )
+    }
+
+    /// The hardware model id, such as `iPhone15,2`. In the simulator `uname` reports the host
+    /// CPU (`arm64`), so the simulated model is used instead.
+    static func deviceModel(machine: String, simulatorModel: String?) -> String {
+        if let simulatorModel, !simulatorModel.isEmpty { return simulatorModel }
+        return machine
+    }
+
+    /// `en` from `en-US`; nil for an empty tag.
+    static func language(from tag: String) -> String? {
+        let lang = tag.split(separator: "-").first.map(String.init) ?? ""
+        return lang.isEmpty ? nil : lang
+    }
+
+    private static func deviceType() -> String {
+        #if canImport(UIKit)
+        switch UIDevice.current.userInterfaceIdiom {
+        case .pad: return "tablet"
+        case .tv: return "tv"
+        case .mac: return "desktop"
+        default: return "phone"
+        }
+        #else
+        return "desktop"
+        #endif
     }
 
     private static func hardwareModel() -> String {

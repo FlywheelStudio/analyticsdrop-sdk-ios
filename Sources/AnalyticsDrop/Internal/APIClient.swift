@@ -19,11 +19,12 @@ final class APIClient {
     private let session: URLSession
     private let eventsURL: URL
 
-    init(config: AnalyticsDropConfig) {
+    /// `session` is a test seam (a stubbed URLProtocol); production passes nil.
+    init(config: AnalyticsDropConfig, session: URLSession? = nil) {
         self.config = config
         let cfg = URLSessionConfiguration.default
         cfg.timeoutIntervalForRequest = 30
-        self.session = URLSession(configuration: cfg)
+        self.session = session ?? URLSession(configuration: cfg)
         self.eventsURL = config.endpoint.appendingPathComponent("v1/events")
     }
 
@@ -63,13 +64,16 @@ final class APIClient {
             req.httpBody = body
         }
 
-        session.dataTask(with: req) { [weak self] _, response, error in
+        session.dataTask(with: req) { [weak self] data, response, error in
             guard let self else { return }
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
 
             switch Self.classify(status: status, error: error) {
             case .success:
                 self.log("flushed \(body.count)B (HTTP \(status))")
+                // The backend's per-batch report (D68). Parsed only in debug mode; a body that is
+                // not JSON yields no line and changes nothing about the result.
+                if self.config.debug, let line = DebugLog.ingestLine(data) { self.log(line) }
                 completion(.success)
             case .permanent:
                 self.log("dropped batch, backend rejected it (HTTP \(status))")
@@ -77,6 +81,7 @@ final class APIClient {
             case .retriable:
                 guard attempt >= 2 else {
                     let delay = pow(2.0, Double(attempt)) // 1s, 2s
+                    self.log("upload failed (status \(status)) — retrying in \(Int(delay))s")
                     DispatchQueue.global().asyncAfter(deadline: .now() + delay) {
                         self.send(body: body, attempt: attempt + 1, completion: completion)
                     }
@@ -89,6 +94,6 @@ final class APIClient {
     }
 
     private func log(_ message: String) {
-        if config.debug { print("[AnalyticsDrop] \(message)") }
+        if config.debug { DebugLog.emit(message) }
     }
 }

@@ -19,6 +19,7 @@ _Nothing._
 | `setInternal` and build environment (issue #11) | 0.5.0 — 2026-12-14 (`feature/set-internal`, unreleased) | [features/internal-devices.md](features/internal-devices.md) |
 | CI: `swift test`, iOS Simulator build and tests, DemoHarness build (FlywheelStudio/analyticsdrop#76) | 2026-12-15 (PR #13) | `.github/workflows/ci.yml` |
 | CI: release tag fails unless it equals `SDKInfo.version` (FlywheelStudio/analyticsdrop#76) | 2026-12-16 (`chore/ci`) | [decisions/007-ci-and-release-tag-check.md](decisions/007-ci-and-release-tag-check.md) |
+| Debug payload logging and the ingest report (FlywheelStudio/analyticsdrop#78, backend D68) | 0.5.1 — 2026-12-16 (`feature/debug-ingest-detail`, unreleased) | [features/debug-logging.md](features/debug-logging.md) |
 
 0.2.0 is source-breaking: `AnalyticsDrop.start` now requires `endpoint`
 ([decision 001](decisions/001-endpoint-is-required.md)).

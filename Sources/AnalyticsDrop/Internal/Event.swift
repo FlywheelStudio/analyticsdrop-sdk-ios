@@ -17,7 +17,7 @@ struct WireEvent: Encodable {
     let sessionId: String
     let seq: Int
     let ts: String
-    let screen: WireScreen?
+    var screen: WireScreen?
     let event: WireTrack?
     let context: WireContext
     /// Custom user traits (`setUserProperties`). Omitted when none are set. Reserved device-context
@@ -69,7 +69,7 @@ enum WireEventType: String {
 }
 
 enum SDKInfo {
-    static let version = "analyticsdrop-ios/0.5.0"
+    static let version = "analyticsdrop-ios/0.5.1"
 }
 
 /// One-time device/app context snapshot.

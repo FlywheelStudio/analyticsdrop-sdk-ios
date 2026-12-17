@@ -382,6 +382,9 @@ final class Core {
         )
         queue.append(event)
         log("\(type.rawValue) seq=\(seq) \(screen?.fingerprint ?? track?.name ?? "")")
+        // The full payload, so an integrator can check a property from the Xcode console (D68).
+        // Encoded only in debug mode: production does no extra work.
+        if config.debug, let json = DebugLog.eventJSON(event) { log("event \(json)") }
         if queue.count >= config.flushThreshold { flushNow() }
     }
 
@@ -436,6 +439,6 @@ final class Core {
     }
 
     private func log(_ message: String) {
-        if config?.debug == true { print("[AnalyticsDrop] \(message)") }
+        if config?.debug == true { DebugLog.emit(message) }
     }
 }

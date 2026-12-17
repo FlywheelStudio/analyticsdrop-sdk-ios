@@ -9,6 +9,7 @@ Entry point for all documentation in this repo. Update in the same commit as any
 | [features/identity-reset.md](features/identity-reset.md) | `reset()` for logout and account deletion: session hand-off, id rotation |
 | [features/user-properties.md](features/user-properties.md) | `setUserProperties`: persisted trait bag, limits, reset |
 | [features/internal-devices.md](features/internal-devices.md) | `setInternal` and the build environment: keep team and test devices out of the numbers |
+| [features/debug-logging.md](features/debug-logging.md) | `debug: true` logs each event's JSON, each batch's HTTP status and the ingest report |
 | [decisions/001-endpoint-is-required.md](decisions/001-endpoint-is-required.md) | Why `endpoint` lost its default (breaking, 0.2.0) |
 | [decisions/002-retry-spool-and-storage.md](decisions/002-retry-spool-and-storage.md) | Keep retriable failures on disk; Application Support over Caches |
 | [decisions/003-runtime-opt-out.md](decisions/003-runtime-opt-out.md) | `setEnabled` semantics: discard-not-hold, persisted choice |

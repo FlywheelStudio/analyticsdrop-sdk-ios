@@ -1,6 +1,6 @@
 # STATE — AnalyticsDrop iOS SDK
 
-_Last updated: 2026-12-14_
+_Last updated: 2026-12-16_
 
 ## In Progress
 
@@ -17,6 +17,7 @@ _Nothing._
 | `setUserProperties` (issue #9) | 0.4.0 — 2026-12-01 (`feature/user-properties`) | [features/user-properties.md](features/user-properties.md) |
 | Context keys `osVersion`, `deviceModel`, `deviceType`, `manufacturer`, `language`, `locale`, `timezone` (FlywheelStudio/analyticsdrop#75) | 0.5.0 — 2026-12-14 (`feature/set-internal`, unreleased) | `Internal/Event.swift`, `DeviceContextTests` |
 | `setInternal` and build environment (issue #11) | 0.5.0 — 2026-12-14 (`feature/set-internal`, unreleased) | [features/internal-devices.md](features/internal-devices.md) |
+| Debug payload logging and the ingest report (FlywheelStudio/analyticsdrop#78, backend D68) | 0.5.1 — 2026-12-16 (`feature/debug-ingest-detail`, unreleased) | [features/debug-logging.md](features/debug-logging.md) |
 
 0.2.0 is source-breaking: `AnalyticsDrop.start` now requires `endpoint`
 ([decision 001](decisions/001-endpoint-is-required.md)).

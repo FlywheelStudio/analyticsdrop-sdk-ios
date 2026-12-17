@@ -24,6 +24,13 @@ AnalyticsDrop.reset()                        // on logout, and after account del
 There is deliberately no default: the previous placeholder default meant an omitted argument sent
 every batch to a host that doesn't exist, with no error and (outside `debug`) no log.
 
+**Check what the SDK sent from the Xcode console.** With `debug: true` the SDK logs each event's
+full JSON when it is emitted (properties, `userProperties`, context), each batch's HTTP status, and
+the backend's per-batch ingest report: which fields it truncated, which keys it dropped at the
+50-key cap, and which traits lost to a reserved device key. Thumbnails are never logged. With
+`debug: false` (the default) the SDK prints nothing. See
+[docs/features/debug-logging.md](docs/features/debug-logging.md).
+
 > **`.analyticsDropTracked()` is a no-op in 0.2.x.** Capture comes entirely from `start()`, which
 > installs a global `UIViewController.viewDidAppear` swizzle. The modifier neither enables capture
 > (omit `start()` and you get nothing) nor scopes it (apply it to a subtree and you still capture

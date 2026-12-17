@@ -6,7 +6,17 @@ import UIKit
 /// Internal orchestrator. All mutable state is touched only on `queueSerial`; UIKit setup happens
 /// on the main thread. Capture hooks and public API funnel through here.
 final class Core {
-    static let shared = Core()
+    /// The core the public API talks to. `startForTesting()` swaps in a test-mode core
+    /// (decision 008).
+    static var shared: Core {
+        sharedLock.lock(); defer { sharedLock.unlock() }
+        if let current { return current }
+        let live = Core()
+        current = live
+        return live
+    }
+    private static let sharedLock = NSLock()
+    private static var current: Core?
 
     private let optOut: OptOutStore
     private let identityService: String
@@ -27,10 +37,33 @@ final class Core {
         self.queueDirectory = queueDirectory
         self.userPropertiesStore = userPropertiesStore
         self.internalFlagStore = internalFlagStore
+        self.testMode = false
         self.enabled = optOut.isEnabled
         self.userProperties = userPropertiesStore.load()
         self.internalFlag = internalFlagStore.value
     }
+
+    /// A test-mode core (decision 008). It never reads or writes the stores, the Keychain or the queue
+    /// directory, and it has no transport: events go to `captured`.
+    private init(testMode: Void) {
+        self.optOut = .shared
+        self.identityService = IdentityManager.defaultService
+        self.queueDirectory = nil
+        self.userPropertiesStore = .shared
+        self.internalFlagStore = .shared
+        self.testMode = true
+        self.enabled = true
+        self.userProperties = UserPropertyBag()
+        self.internalFlag = nil
+        self.config = AnalyticsDropConfig(apiKey: "test", endpoint: URL(string: "http://test.invalid")!, debug: false)
+        self.environment = .debug
+        self.identity = IdentityManager(inMemory: ())
+    }
+
+    /// True for a core made by `startForTesting()`. Never changes after init.
+    let testMode: Bool
+    /// The events a test-mode core emitted, oldest first. Serial queue only.
+    private var captured: [CapturedEvent] = []
 
     private let internalFlagStore: InternalFlagStore
     /// The device flag (backend D60). Persisted; `reset()` never clears it.
@@ -78,6 +111,10 @@ final class Core {
     // MARK: - Lifecycle
 
     func start(config: AnalyticsDropConfig) {
+        if testMode {
+            log("start() ignored — the SDK is in test mode")
+            return
+        }
         queueSerial.async {
             guard self.config == nil else { return }
             self.config = config
@@ -146,6 +183,15 @@ final class Core {
 
     /// Runtime opt-out (#4). The persisted choice is honoured by later launches too.
     func setEnabled(_ newValue: Bool) {
+        if testMode {
+            // In memory only. Disabling ends the session without an event, as `deactivate` does.
+            queueSerial.async {
+                guard self.enabled != newValue else { return }
+                self.enabled = newValue
+                if !newValue { self.clearSession() }
+            }
+            return
+        }
         optOut.isEnabled = newValue
         queueSerial.async {
             guard self.enabled != newValue else { return }
@@ -252,8 +298,9 @@ final class Core {
             // The traits belong to the user being forgotten. Clear them on both paths, including
             // the early return below (before start(), or opted out).
             self.userProperties = UserPropertyBag()
-            self.userPropertiesStore.clear()
+            if !self.testMode { self.userPropertiesStore.clear() }
             guard let identity = self.identity else {
+                if self.testMode { return } // a test core always has an identity; never touch the Keychain
                 IdentityManager.rotatePersistedId(service: self.identityService)
                 self.log("reset — persisted anonymous id rotated (not collecting)")
                 return
@@ -276,7 +323,7 @@ final class Core {
     func setInternal(_ isInternal: Bool) {
         queueSerial.async {
             self.internalFlag = isInternal
-            self.internalFlagStore.value = isInternal
+            if !self.testMode { self.internalFlagStore.value = isInternal }
         }
     }
 
@@ -285,7 +332,7 @@ final class Core {
         queueSerial.async {
             guard self.enabled, !properties.isEmpty else { return }
             let dropped = self.userProperties.merge(properties)
-            self.userPropertiesStore.save(self.userProperties)
+            if !self.testMode { self.userPropertiesStore.save(self.userProperties) }
             if !dropped.isEmpty {
                 self.log("dropped \(dropped.count) user propert(ies): empty key or over the \(UserPropertyLimits.maxKeys)-key cap")
             }
@@ -358,7 +405,8 @@ final class Core {
     // MARK: - Emit / flush (serial queue only)
 
     private func emit(_ type: WireEventType, screen: WireScreen? = nil, track: WireTrack? = nil) {
-        guard enabled, let config, let identity, let queue else { return }
+        guard enabled, let config, let identity else { return }
+        guard testMode || queue != nil else { return }
         if sessionId == nil && type != .sessionStart { beginSession() }
         guard let sid = sessionId else { return }
         seq += 1
@@ -380,6 +428,11 @@ final class Core {
             }(),
             userProperties: userProperties.isEmpty ? nil : userProperties.dictionary
         )
+        guard let queue, !testMode else {
+            captured.append(CapturedEvent(event))
+            log("\(type.rawValue) seq=\(seq) captured (test mode)")
+            return
+        }
         queue.append(event)
         log("\(type.rawValue) seq=\(seq) \(screen?.fingerprint ?? track?.name ?? "")")
         // The full payload, so an integrator can check a property from the Xcode console (D68).
@@ -415,6 +468,94 @@ final class Core {
                 self.log("spooled \(lines.count) event(s) for retry\(evicted > 0 ? ", evicted \(evicted) over cap" : "")")
             }
         }
+    }
+
+    // MARK: - Test mode (decision 008, backend D72)
+
+    /// Swap in a test-mode core, or clear the current one. Synchronous: the next public call
+    /// already reaches the test core.
+    static func startForTesting() {
+        sharedLock.lock()
+        let previous = current
+        if let previous, previous.testMode {
+            sharedLock.unlock()
+            previous.clearTestState()
+            return
+        }
+        current = Core(testMode: ())
+        sharedLock.unlock()
+        previous?.suspendForTestMode()
+    }
+
+    /// Clear the captured events, identity, traits, flag and session of a test-mode core.
+    static func resetForTesting() {
+        let core = shared
+        guard core.testMode else { return }
+        core.clearTestState()
+    }
+
+    /// The captured events, or `[]` outside test mode.
+    static var capturedEvents: [CapturedEvent] {
+        let core = shared
+        guard core.testMode else { return [] }
+        return core.queueSerial.sync { core.captured }
+    }
+
+    /// Whether collection is on: the test core's in-memory switch in test mode, else the persisted
+    /// choice.
+    static var isCollectionEnabled: Bool {
+        let core = shared
+        guard core.testMode else { return OptOutStore.shared.isEnabled }
+        return core.queueSerial.sync { core.enabled }
+    }
+
+    /// SDK test support only: set the core the public API talks to. `nil` leaves test mode; the
+    /// next public call then creates a fresh live core.
+    static func setSharedForSDKTests(_ core: Core?) {
+        sharedLock.lock()
+        current = core
+        sharedLock.unlock()
+    }
+
+    /// Stop a live core that test mode replaced: no timer, no transport, no further events. Its
+    /// files are left alone, not deleted, and the opt-out choice is not written.
+    private func suspendForTestMode() {
+        queueSerial.sync {
+            flushTimer?.cancel()
+            flushTimer = nil
+            endWork?.cancel()
+            endWork = nil
+            transport = nil
+            queue = nil
+            identity = nil
+            thumbnails = nil
+            enabled = false
+            flushing = false
+            log("test mode on — this core is stopped")
+        }
+    }
+
+    private func clearTestState() {
+        queueSerial.sync {
+            captured = []
+            identity = IdentityManager(inMemory: ())
+            userProperties = UserPropertyBag()
+            internalFlag = nil
+            enabled = true
+            lastBackground = nil
+            clearSession()
+        }
+    }
+
+    /// Forget the session without emitting `session_end`. Serial queue only.
+    private func clearSession() {
+        endWork?.cancel()
+        endWork = nil
+        sessionId = nil
+        seq = 0
+        lastFingerprint = nil
+        lastFingerprintAt = nil
+        lastEmittedScreenKey = nil
     }
 
     // MARK: - helpers

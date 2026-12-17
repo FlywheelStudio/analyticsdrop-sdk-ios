@@ -56,7 +56,7 @@ public enum AnalyticsDrop {
 
     /// Whether collection is currently enabled. `true` unless `setEnabled(false)` was called
     /// (on this run or a previous one).
-    public static var isEnabled: Bool { OptOutStore.shared.isEnabled }
+    public static var isEnabled: Bool { Core.isCollectionEnabled }
 
     /// Link the customer's own user ID. Triggers identity stitching server-side.
     public static func identify(_ userId: String) {
@@ -101,6 +101,45 @@ public enum AnalyticsDrop {
     /// Override the auto-detected screen name for the current screen (emits a `manual` screen view).
     public static func setScreenName(_ name: String) {
         Core.shared.setScreenName(name)
+    }
+
+    // MARK: - Test mode
+
+    /// Switch to test mode, for your app's unit tests. The SDK then keeps events in memory, where
+    /// `capturedEvents` reads them. Nothing is sent. Nothing is written to the Keychain,
+    /// `UserDefaults` or disk: identity, user properties, the internal flag and `setEnabled` live
+    /// in memory only. No screen-capture swizzle is installed.
+    ///
+    /// Call it in `setUp()`:
+    /// ```swift
+    /// AnalyticsDrop.startForTesting()
+    /// AppAnalytics.didFinishOnboarding()            // your code calls AnalyticsDrop.track(…)
+    /// XCTAssertEqual(AnalyticsDrop.capturedEvents.filter { $0.type == "track" }.map(\.name),
+    ///                ["onboarding_done"])
+    /// ```
+    ///
+    /// Test mode lasts for the process: a later `start()` does nothing. When `start()` already ran
+    /// (a test host app calls it at launch), this stops that client: its unsent events stay in
+    /// memory unsent, its files stay on disk, and events it already sent stay sent. To send nothing
+    /// from a test host, also skip `start()` when tests run. A second call clears the captured
+    /// events and the identity, the same as `resetForTesting()`. The first event opens a session,
+    /// so `capturedEvents` starts with a `session_start`.
+    public static func startForTesting() {
+        Core.startForTesting()
+    }
+
+    /// The events emitted since `startForTesting()` or the last `resetForTesting()`, oldest first.
+    /// Reading it waits for calls made before it, so a test can assert right after a `track`.
+    /// Empty outside test mode.
+    public static var capturedEvents: [CapturedEvent] {
+        Core.capturedEvents
+    }
+
+    /// In test mode: forget the captured events, the identity, the user properties, the internal
+    /// flag, the `setEnabled` choice and the session. The SDK stays in test mode. Outside test mode
+    /// it does nothing.
+    public static func resetForTesting() {
+        Core.resetForTesting()
     }
 }
 

@@ -119,6 +119,49 @@ nothing.
 `reset()` does not delete data already on the server. Erasing a user's history (GDPR/CCPA) is a
 backend operation keyed on the `identify` user ID.
 
+## Testing your integration
+
+Test mode lets your app's unit tests assert its own analytics calls. In test mode the SDK keeps
+events in memory and sends nothing. It writes nothing to the Keychain, `UserDefaults` or disk, and
+it installs no screen-capture swizzle.
+
+```swift
+import XCTest
+import AnalyticsDrop
+
+final class AttributionTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        AnalyticsDrop.startForTesting()
+    }
+
+    override func tearDown() {
+        AnalyticsDrop.resetForTesting()
+        super.tearDown()
+    }
+
+    func testInstallIsAttributedOnce() {
+        Attribution.handleLaunch()   // your code calls AnalyticsDrop.track("install_attributed", …)
+        Attribution.handleLaunch()
+
+        let tracked = AnalyticsDrop.capturedEvents.filter { $0.name == "install_attributed" }
+        XCTAssertEqual(tracked.count, 1)
+        XCTAssertEqual(tracked.first?.userProperties?["ads_campaign_id"], "c1")
+    }
+}
+```
+
+- `capturedEvents` is a list of `CapturedEvent`: `type`, `name`, `properties`, `userProperties`,
+  `userId`, `anonymousId`, `sessionId`, `seq` and `ts`, with the wire format's names. Reading it
+  waits for the calls made before it.
+- The first event opens a session, so the list starts with a `session_start`. `reset()` adds a
+  `session_end` and a new `session_start`. Filter on `type` when you only care about `track`.
+- Test mode lasts for the process. A later `start()` does nothing. A second `startForTesting()` clears
+  the captured events and the identity, the same as `resetForTesting()`.
+- If your test host app calls `start()` at launch, that client has already run before `setUp`.
+  `startForTesting()` stops it, but it cannot recall what it already sent. To send nothing from a
+  test run, also skip `start()` when tests run.
+
 ## Status (POC)
 
 Requires iOS 15+, swift-tools 5.9. Transport, session/seq, identity, durable queue with retry,

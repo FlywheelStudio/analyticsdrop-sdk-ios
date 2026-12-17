@@ -4,12 +4,34 @@ on:
   pull_request:
   push:
     branches: [main]
+    # Releases are tagged bare semver ("0.5.0"); "v*" is accepted too. See decision 007.
+    tags: ['[0-9]+.[0-9]+.[0-9]+*', 'v*']
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  # On a release tag: fail unless SDKInfo.version equals the tag.
+  # Elsewhere: prove the check passes on the current version and fails on a wrong one.
+  version:
+    name: SDKInfo.version matches release tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check release tag
+        if: startsWith(github.ref, 'refs/tags/')
+        run: scripts/check-version-tag.sh "$GITHUB_REF_NAME"
+      - name: Self-test the check
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        run: |
+          current=$(sed -nE 's/.*static let version = "analyticsdrop-ios\/([^"]+)".*/\1/p' Sources/AnalyticsDrop/Internal/Event.swift)
+          scripts/check-version-tag.sh "$current"
+          scripts/check-version-tag.sh "v$current"
+          if scripts/check-version-tag.sh "0.0.0-wrong"; then
+            echo "check-version-tag.sh accepted a wrong tag" >&2; exit 1
+          fi
+
   macos-tests:
     name: swift test (macOS)
     runs-on: macos-15
@@ -40,7 +62,7 @@ jobs:
         run: |
           set -o pipefail
           DEVICE=$(xcrun simctl list devices available -j \
-            | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k,v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
+            | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; rt=sorted((k for k in d if ".iOS-" in k and any(x["name"].startswith("iPhone") for x in d[k])), key=lambda k: [int(n) for n in k.split(".iOS-")[1].split("-")]); print(next(x["udid"] for x in d[rt[-1]] if x["name"].startswith("iPhone")))')
           echo "Simulator: $DEVICE"
           xcodebuild test -scheme AnalyticsDrop \
             -destination "id=$DEVICE" \

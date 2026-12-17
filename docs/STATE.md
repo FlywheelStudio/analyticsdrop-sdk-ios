@@ -1,6 +1,6 @@
 # STATE — AnalyticsDrop iOS SDK
 
-_Last updated: 2026-12-14_
+_Last updated: 2026-12-16_
 
 ## In Progress
 
@@ -17,6 +17,8 @@ _Nothing._
 | `setUserProperties` (issue #9) | 0.4.0 — 2026-12-01 (`feature/user-properties`) | [features/user-properties.md](features/user-properties.md) |
 | Context keys `osVersion`, `deviceModel`, `deviceType`, `manufacturer`, `language`, `locale`, `timezone` (FlywheelStudio/analyticsdrop#75) | 0.5.0 — 2026-12-14 (`feature/set-internal`, unreleased) | `Internal/Event.swift`, `DeviceContextTests` |
 | `setInternal` and build environment (issue #11) | 0.5.0 — 2026-12-14 (`feature/set-internal`, unreleased) | [features/internal-devices.md](features/internal-devices.md) |
+| CI: `swift test`, iOS Simulator build and tests, DemoHarness build (FlywheelStudio/analyticsdrop#76) | 2026-12-15 (PR #13) | `.github/workflows/ci.yml` |
+| CI: release tag fails unless it equals `SDKInfo.version` (FlywheelStudio/analyticsdrop#76) | 2026-12-16 (`chore/ci`) | [decisions/007-ci-and-release-tag-check.md](decisions/007-ci-and-release-tag-check.md) |
 
 0.2.0 is source-breaking: `AnalyticsDrop.start` now requires `endpoint`
 ([decision 001](decisions/001-endpoint-is-required.md)).
@@ -32,8 +34,7 @@ _Nothing._
 - **Same placeholder-endpoint footgun in the sibling SDKs** (`SDK/core`, `SDK/flutter` in the
   `analyticsdrop` repo) — file there.
 - Redacted thumbnails; XCUITest capture-rate harness.
-- CI exists (`.github/workflows/ci.yml`, FlywheelStudio/analyticsdrop#76). Still open:
+- CI follow-ups (FlywheelStudio/analyticsdrop#76):
   - protect `main` on the green check (a repo setting);
   - give the simulator test run a host app, so the Keychain suites `CoreResetTests` and
-    `IdentityResetTests` can run there (CI skips them now; `swift test` runs them on macOS);
-  - fail a release tag when `SDKInfo.version` was not bumped.
+    `IdentityResetTests` can run there (CI skips them now; `swift test` runs them on macOS).

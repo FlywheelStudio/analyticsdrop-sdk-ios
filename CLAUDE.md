@@ -12,10 +12,16 @@ in this repo.
 ```bash
 swift test                 # macOS build; compiles neither UIKitCapture nor ScreenFingerprint
 swift build
+scripts/check-version-tag.sh 0.5.0   # release tag must equal SDKInfo.version
 ```
 
-Check the iOS compile through a host app, such as `../primus_fitness`, which uses this package as a
-local path dependency.
+CI (`.github/workflows/ci.yml`) also builds for the iOS Simulator, runs the tests there, and builds
+`Examples/DemoHarness`. To check the iOS compile locally:
+
+```bash
+xcodebuild build -scheme AnalyticsDrop -destination 'generic/platform=iOS Simulator' > /tmp/ios.log 2>&1; echo "exit: $?"
+grep -E "BUILD (SUCCEEDED|FAILED)|: error:" /tmp/ios.log
+```
 
 ## Codebase map
 

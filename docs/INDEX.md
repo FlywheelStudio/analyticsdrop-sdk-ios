@@ -15,5 +15,6 @@ Entry point for all documentation in this repo. Update in the same commit as any
 | [decisions/004-swiftui-modifier-stays-a-no-op.md](decisions/004-swiftui-modifier-stays-a-no-op.md) | Why `.analyticsDropTracked()` isn't made "real" yet |
 | [decisions/005-reset-identity.md](decisions/005-reset-identity.md) | `reset()` semantics: old-identity session end, Keychain id rotation |
 | [decisions/006-persist-user-properties.md](decisions/006-persist-user-properties.md) | User properties persist across launches, unlike the JS core |
+| [decisions/007-ci-and-release-tag-check.md](decisions/007-ci-and-release-tag-check.md) | What CI checks; release tags must equal `SDKInfo.version` |
 
 Product/API overview lives in the repo [README](../README.md).

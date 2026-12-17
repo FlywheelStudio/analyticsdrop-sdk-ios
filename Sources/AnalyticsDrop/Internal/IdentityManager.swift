@@ -7,7 +7,8 @@ final class IdentityManager {
     static let defaultService = "dev.analyticsdrop.sdk"
     private static let account = "anonymousId"
 
-    private let service: String
+    /// `nil` for an in-memory identity (test mode, decision 008): no Keychain read or write.
+    private let service: String?
 
     private(set) var anonymousId: String
     private(set) var externalUserId: String?
@@ -23,6 +24,12 @@ final class IdentityManager {
         }
     }
 
+    /// An identity that lives in memory only (test mode). It never touches the Keychain.
+    init(inMemory: Void) {
+        service = nil
+        anonymousId = UUID().uuidString
+    }
+
     func identify(_ userId: String) {
         externalUserId = userId
     }
@@ -32,6 +39,10 @@ final class IdentityManager {
     /// and the server's identity stitching would fold their histories together.
     func reset() {
         externalUserId = nil
+        guard let service else {
+            anonymousId = UUID().uuidString
+            return
+        }
         anonymousId = Self.rotatePersistedId(service: service)
     }
 

@@ -21,12 +21,21 @@ final class APIClient {
 
     /// `session` is a test seam (a stubbed URLProtocol); production passes nil.
     init(config: AnalyticsDropConfig, session: URLSession? = nil) {
+        Self.countLock.lock(); Self.created += 1; Self.countLock.unlock()
         self.config = config
         let cfg = URLSessionConfiguration.default
         cfg.timeoutIntervalForRequest = 30
         self.session = session ?? URLSession(configuration: cfg)
         self.eventsURL = config.endpoint.appendingPathComponent("v1/events")
     }
+
+    /// SDK test support: how many clients this process has created. Test mode creates none.
+    static var createdCount: Int {
+        countLock.lock(); defer { countLock.unlock() }
+        return created
+    }
+    private static let countLock = NSLock()
+    private static var created = 0
 
     /// Upload already-encoded event JSON lines (the queue's storage unit) without re-decoding.
     func uploadLines(_ lines: [Data], completion: @escaping (UploadResult) -> Void) {

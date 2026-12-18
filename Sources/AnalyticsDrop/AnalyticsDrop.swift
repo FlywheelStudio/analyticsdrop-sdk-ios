@@ -93,6 +93,19 @@ public enum AnalyticsDrop {
         Core.shared.setUserProperties(properties)
     }
 
+    /// Record that this user sees `variant` of the A/B test `key` (backend D75).
+    ///
+    /// Call it once, at the moment the user sees the variant. Your own flag system still decides
+    /// who gets which one. It sets the trait `exp_<key>` to `variant` and sends one `$exposure`
+    /// track event with `["key": key, "variant": variant]`. The backend counts the first variant
+    /// a user saw; a user who later sees another one is left out of the numbers.
+    ///
+    /// `key`: 1–60 characters; `variant`: 1–64. Both use letters, digits, `_`, `-` and `.`. An
+    /// invalid call is ignored, with a debug log. Safe to call before `start()`.
+    public static func setExperiment(_ key: String, variant: String) {
+        Core.shared.setExperiment(key, variant: variant)
+    }
+
     /// Manual conversion event. Deliberately minimal.
     public static func track(_ event: String, properties: [String: AnalyticsDropValue]? = nil) {
         Core.shared.track(event, properties: properties)

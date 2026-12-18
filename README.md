@@ -15,6 +15,7 @@ WindowGroup { ContentView().analyticsDropTracked() }
 AnalyticsDrop.identify("cust_123")
 AnalyticsDrop.track("purchase", properties: ["value": 9.99])
 AnalyticsDrop.setUserProperties(["plan": "pro"])  // custom traits on every later event
+AnalyticsDrop.setExperiment("paywall_annual_first", variant: "annual_first")  // A/B exposure
 SomeView().analyticsDropScreen("Checkout")   // exact name escape hatch
 AnalyticsDrop.setEnabled(false)              // runtime opt-out (consent toggle / kill switch)
 AnalyticsDrop.reset()                        // on logout, and after account deletion succeeds
@@ -74,6 +75,21 @@ a fresh session. The choice persists across launches, and `AnalyticsDrop.isEnabl
 
 Not calling `start()` is still the strongest off-switch — no swizzle, no session, no queue. Prefer
 it when the decision can be made at launch (e.g. gating Debug/TestFlight builds out of prod data).
+
+## Experiments
+
+`AnalyticsDrop.setExperiment("paywall_annual_first", variant: "annual_first")` records that the
+user sees one variant of an A/B test. Call it once, when the user sees the variant. Your own flag
+system still decides who gets which variant.
+
+- It sets the trait `exp_<key>` and sends one `$exposure` track event with `key` and `variant`.
+- The backend counts the first variant each user saw. A user who later sees another variant is
+  left out of the numbers and counted as a crossover.
+- `key`: 1–60 characters; `variant`: 1–64. Use letters, digits, `_`, `-` and `.`. An invalid call
+  is ignored, with a debug log.
+- The `exp_*` traits count toward the 50-trait limit below.
+- Apps on SDK versions before 0.7.0 can set the trait `exp_<key>` with `setUserProperties`. The
+  backend counts those users from the day the trait first arrived.
 
 ## User properties
 

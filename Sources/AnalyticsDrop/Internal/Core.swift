@@ -339,6 +339,18 @@ final class Core {
         }
     }
 
+    /// `setExperiment` (D75): the trait first, so the exposure event carries it.
+    func setExperiment(_ key: String, variant: String) {
+        guard Experiments.isKey(key), Experiments.isVariant(variant) else {
+            queueSerial.async {
+                self.log("setExperiment ignored: key must be 1-\(Experiments.maxKeyLength) and variant 1-\(Experiments.maxVariantLength) of letters, digits, _ - .")
+            }
+            return
+        }
+        setUserProperties([Experiments.traitPrefix + key: .string(variant)])
+        track(Experiments.exposureEvent, properties: ["key": .string(key), "variant": .string(variant)])
+    }
+
     func track(_ name: String, properties: [String: AnalyticsDropValue]?) {
         queueSerial.async {
             guard self.enabled else { return }

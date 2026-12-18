@@ -339,7 +339,7 @@ final class Core {
         }
     }
 
-    /// `setExperiment` (D75): the trait first, so the exposure event carries it.
+    /// `setExperiment` (D81): the trait first, so the exposure event carries it.
     func setExperiment(_ key: String, variant: String) {
         guard Experiments.isKey(key), Experiments.isVariant(variant) else {
             queueSerial.async {

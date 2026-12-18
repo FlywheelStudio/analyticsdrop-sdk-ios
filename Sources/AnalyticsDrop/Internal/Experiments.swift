@@ -1,6 +1,6 @@
 import Foundation
 
-/// The wire shape of `setExperiment` (backend D75). Mirrors `SDK/core/src/limits.ts` and the
+/// The wire shape of `setExperiment` (backend D81). Mirrors `SDK/core/src/limits.ts` and the
 /// backend's `lib/experiments/exposures.ts`; change them together.
 enum Experiments {
     /// The track name `setExperiment` sends. The `$` marks it as the SDK's own event.

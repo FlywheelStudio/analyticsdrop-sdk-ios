@@ -1,7 +1,7 @@
 import XCTest
 import AnalyticsDrop // public API only, as an app's own test target sees it
 
-/// `setExperiment` (backend D75). The same call script and expectations as
+/// `setExperiment` (backend D81). The same call script and expectations as
 /// `SDK/core/test/experiment.test.js` and the Flutter `experiment_test.dart`.
 final class ExperimentTests: XCTestCase {
     override func setUp() {

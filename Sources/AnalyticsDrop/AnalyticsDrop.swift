@@ -93,7 +93,7 @@ public enum AnalyticsDrop {
         Core.shared.setUserProperties(properties)
     }
 
-    /// Record that this user sees `variant` of the A/B test `key` (backend D75).
+    /// Record that this user sees `variant` of the A/B test `key` (backend D81).
     ///
     /// Call it once, at the moment the user sees the variant. Your own flag system still decides
     /// who gets which one. It sets the trait `exp_<key>` to `variant` and sends one `$exposure`

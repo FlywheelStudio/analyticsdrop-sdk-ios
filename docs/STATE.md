@@ -21,7 +21,7 @@ _Nothing._
 | CI: release tag fails unless it equals `SDKInfo.version` (FlywheelStudio/analyticsdrop#76) | 2026-12-16 (`chore/ci`) | [decisions/007-ci-and-release-tag-check.md](decisions/007-ci-and-release-tag-check.md) |
 | Debug payload logging and the ingest report (FlywheelStudio/analyticsdrop#78, backend D68) | 0.5.1 — 2026-12-16 (`feature/debug-ingest-detail`, unreleased) | [features/debug-logging.md](features/debug-logging.md) |
 | Public test mode: `startForTesting`, `capturedEvents`, `resetForTesting` (FlywheelStudio/analyticsdrop#77, backend D72) | 0.6.0 — 2026-12-16 (`feature/test-mode`, unreleased) | [features/test-mode.md](features/test-mode.md) |
-| `setExperiment(key, variant:)` (backend D75) | 0.7.0 — 2026-12-18 (`feature/experiments`, unreleased) | [features/experiments.md](features/experiments.md) |
+| `setExperiment(key, variant:)` (backend D81) | 0.7.0 — 2026-12-18 (`feature/experiments`, unreleased) | [features/experiments.md](features/experiments.md) |
 
 0.2.0 is source-breaking: `AnalyticsDrop.start` now requires `endpoint`
 ([decision 001](decisions/001-endpoint-is-required.md)).

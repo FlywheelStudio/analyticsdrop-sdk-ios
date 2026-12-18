@@ -1,6 +1,6 @@
 # Experiments: `setExperiment`
 
-Backend decision: D75 in `FlywheelStudio/analyticsdrop`. Shipped in 0.7.0.
+Backend decision: D81 in `FlywheelStudio/analyticsdrop`. Shipped in 0.7.0.
 
 ## What it does
 
@@ -15,7 +15,7 @@ in that order, on the serial queue. So the exposure event carries the trait, and
 does too.
 
 Nothing new goes on the wire: the exposure is a plain `track` event and the trait is a plain user
-property. A backend without D75 stores both as ordinary data.
+property. A backend without D81 stores both as ordinary data.
 
 ## Limits
 

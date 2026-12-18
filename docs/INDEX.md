@@ -10,7 +10,7 @@ Entry point for all documentation in this repo. Update in the same commit as any
 | [features/user-properties.md](features/user-properties.md) | `setUserProperties`: persisted trait bag, limits, reset |
 | [features/internal-devices.md](features/internal-devices.md) | `setInternal` and the build environment: keep team and test devices out of the numbers |
 | [features/debug-logging.md](features/debug-logging.md) | `debug: true` logs each event's JSON, each batch's HTTP status and the ingest report |
-| [features/experiments.md](features/experiments.md) | `setExperiment`: the `$exposure` event and the `exp_<key>` trait (backend D75) |
+| [features/experiments.md](features/experiments.md) | `setExperiment`: the `$exposure` event and the `exp_<key>` trait (backend D81) |
 | [features/test-mode.md](features/test-mode.md) | `startForTesting`, `capturedEvents`, `resetForTesting`: unit-test an app's analytics calls |
 | [decisions/001-endpoint-is-required.md](decisions/001-endpoint-is-required.md) | Why `endpoint` lost its default (breaking, 0.2.0) |
 | [decisions/002-retry-spool-and-storage.md](decisions/002-retry-spool-and-storage.md) | Keep retriable failures on disk; Application Support over Caches |

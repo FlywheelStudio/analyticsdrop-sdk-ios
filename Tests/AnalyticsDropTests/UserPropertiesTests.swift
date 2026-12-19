@@ -173,7 +173,7 @@ final class UserPropertiesTests: XCTestCase {
         XCTAssertEqual(bag.keys, ["ok"])
     }
 
-    func testSDKVersionIs060() {
-        XCTAssertEqual(SDKInfo.version, "analyticsdrop-ios/0.6.0")
+    func testSDKVersionIs070() {
+        XCTAssertEqual(SDKInfo.version, "analyticsdrop-ios/0.7.0")
     }
 }

@@ -109,6 +109,27 @@ event queries can filter and group by them.
   They lose to the device value at ingest.
 - Safe before `start()`. Ignored while collection is disabled.
 
+## Segments
+
+Segments on the dashboard, through MCP and in the API are built from what this SDK already sends.
+There is no segment call in the SDK.
+
+```swift
+AnalyticsDrop.setUserProperties(["plan": "pro"])   // → a "Trait" condition: plan is pro
+AnalyticsDrop.setScreenName("Paywall")             // → "Screen viewed": Paywall
+AnalyticsDrop.track("paywall_viewed")              // → "Event": did paywall_viewed
+```
+
+| Condition | Fed by |
+| --- | --- |
+| Trait | `setUserProperties`. Keys use letters, digits, `_ . -` only: a key with a space (`"workout goal"`) never matches a rule. |
+| Screen viewed | Automatic screen capture (UIKit and SwiftUI), or `setScreenName` |
+| Event | `track(_:properties:)`. A rule can test "did" or "did not", ever or in the last N days (up to 90). |
+| App version, first seen, last seen | Automatic |
+| Tag | Not from the SDK: set on the dashboard's Users page or with MCP `tag_user` |
+
+See `docs/features/segments.md` in the AnalyticsDrop repo for every condition.
+
 ## Keep your own devices out of the numbers
 
 DEBUG builds, the simulator and XCTest runs are left out automatically: the SDK sends

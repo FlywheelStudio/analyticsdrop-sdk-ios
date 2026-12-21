@@ -52,7 +52,12 @@ enum UIKitCapture {
         }
         if className.hasPrefix("_") { return true }
         // System-provided controllers live in the UIKitCore bundle; app screens live in the app bundle.
-        if Bundle(for: type(of: vc)) == uikitBundle { return true }
+        let bundle = Bundle(for: type(of: vc))
+        if bundle == uikitBundle { return true }
+        // Other system frameworks present their own controllers in the app's window: the password
+        // save sheet (SFPasswordSavingRemoteViewController), AutoFill (AFUIApp…), the contact
+        // picker (CNContactPickerViewController). They are Apple's screens, not the app's.
+        if SystemFramework.isSystemPath(bundle.bundlePath) { return true }
         return false
     }
 }

@@ -41,7 +41,9 @@ the backend's per-batch ingest report: which fields it truncated, which keys it 
 ## How it works
 
 - **UIKit** — swizzles `UIViewController.viewDidAppear`; leaf content controllers become screens
-  named by their class (`CheckoutViewController`). Container/system controllers are filtered.
+  named by their class (`CheckoutViewController`). Container and system controllers are filtered,
+  including screens that Apple's frameworks present in your window (the password save sheet,
+  AutoFill, the contact picker).
 - **SwiftUI** — the same swizzle fires for the `UIHostingController`s that back `NavigationStack`
   pushes, sheets, and `TabView` switches. Since the hosting class name is useless, the SDK computes
   a **structural fingerprint** of the view hierarchy (Mechanism C) as the screen id.
